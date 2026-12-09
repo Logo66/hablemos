@@ -1,5 +1,5 @@
 // Offline-Speicher: App läuft auch ohne Netz (Vorlesen geht offline, Spracherkennung braucht meist Internet).
-const CACHE = 'hablemos-v2';
+const CACHE = 'hablemos-v3';
 const DATEIEN = ['./', 'index.html', 'app.js', 'inhalt.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(DATEIEN))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

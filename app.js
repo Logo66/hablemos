@@ -10,6 +10,10 @@ const EINST_STANDARD = { tempo: 0.9, laut: true, erkennung: 'es-CO', stimme: '' 
 const S = Object.assign({ fortschritt: {}, tage: {}, konflikt: false }, JSON.parse(localStorage.getItem(SPEICHER) || '{}'));
 S.einst = Object.assign({}, EINST_STANDARD, S.einst);
 const speichern = () => localStorage.setItem(SPEICHER, JSON.stringify(S));
+// Handys (Android/iPhone) können Mikrofon-Aufnahme und Spracherkennung nicht gleichzeitig.
+const MOBIL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const getrennt = () => MOBIL || S.konflikt;
+const ERK_SPRACHEN = ['es-CO', 'es-US', 'es-MX', 'es-419', 'es-ES'];
 const datum = (plusTage = 0) => { const d = new Date(); d.setDate(d.getDate() + plusTage); return d.toLocaleDateString('sv'); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lautHtml = l => String(l).split(/⟦|⟧/).map((t, i) => i % 2 ? esc(t) : esc(t).replace(/[A-ZÄÖÜ]+/g, m => `<b>${m}</b>`)).join('');
@@ -175,7 +179,7 @@ async function starteSprechen({ ziele, status, fertig, nurAufnahme = false }) {
     else abschluss();
   };
 
-  if (window.MediaRecorder && navigator.mediaDevices && (!mitErkennung || !S.konflikt)) {
+  if (window.MediaRecorder && navigator.mediaDevices && (!mitErkennung || !getrennt())) {
     try {
       s.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       const rec = new MediaRecorder(s.stream);
@@ -204,14 +208,21 @@ async function starteSprechen({ ziele, status, fertig, nurAufnahme = false }) {
       }
       if (zwischen) status('… ' + zwischen);
     };
+    const umstellen = () => {
+      // Gerät kann Aufnahme + Erkennung nicht gleichzeitig → ab jetzt getrennt, sofort nochmal.
+      s.nochmal = true; S.konflikt = true; speichern();
+      const rec = s.rec; s.rec = null; s.chunks = [];
+      try { rec.stop(); } catch (x) { /* egal */ }
+      if (s.stream) s.stream.getTracks().forEach(t => t.stop());
+      s.neustart = true;
+      status('🔁 Ich habe umgestellt. Sprich bitte gleich nochmal …');
+    };
     r.onerror = e => {
-      if (e.error === 'audio-capture' && s.rec && !s.nochmal) {
-        // Handy kann Aufnahme + Erkennung nicht gleichzeitig → ab jetzt getrennt.
-        s.nochmal = true; S.konflikt = true; speichern();
-        const rec = s.rec; s.rec = null; s.chunks = [];
-        try { rec.stop(); } catch (x) { /* egal */ }
-        if (s.stream) s.stream.getTracks().forEach(t => t.stop());
-        s.neustart = true; return;
+      s.code = e.error;
+      if ((e.error === 'audio-capture' || e.error === 'no-speech') && s.rec && !s.nochmal) return umstellen();
+      if (e.error === 'language-not-supported' && !s.sprachWechsel) {
+        const naechste = ERK_SPRACHEN[ERK_SPRACHEN.indexOf(S.einst.erkennung) + 1];
+        if (naechste) { S.einst.erkennung = naechste; speichern(); s.neustart = true; return; }
       }
       s.fehler = {
         'no-speech': 'Ich habe nichts gehört. Tippe und sprich gleich los.',
@@ -220,11 +231,14 @@ async function starteSprechen({ ziele, status, fertig, nurAufnahme = false }) {
         'network': 'Die Spracherkennung braucht Internet.',
         'audio-capture': 'Kein Mikrofon gefunden.',
         'aborted': 'Abgebrochen.',
-      }[e.error] || 'Fehler: ' + e.error;
+        'language-not-supported': 'Dein Handy kennt keine spanische Spracherkennung. Installiere in der Google-App unter Spracheingabe «Español».',
+      }[e.error] || 'Fehler bei der Spracherkennung.';
     };
     r.onend = () => {
       if (s.neustart) { s.neustart = false; s.erk = neueErkennung(); try { s.erk.start(); } catch (x) { abschluss('Spracherkennung konnte nicht starten.'); } return; }
-      abschluss(s.fehler || 'Ich habe nichts verstanden. Versuch es nochmal.');
+      if (!s.texte.length && s.rec && !s.nochmal && !s.fehler) { umstellen(); s.neustart = false; s.erk = neueErkennung(); try { s.erk.start(); } catch (x) { abschluss('Spracherkennung konnte nicht starten.'); } return; }
+      if (!s.texte.length) { S.letzterFehler = `${new Date().toLocaleString('de-CH')} · ${s.code || 'kein Ergebnis'} · ${S.einst.erkennung} · ${s.rec ? 'mit' : 'ohne'} Aufnahme`; speichern(); }
+      abschluss((s.fehler || 'Ich habe nichts verstanden. Versuch es nochmal.') + ` (Code: ${s.code || 'leer'})`);
     };
     return r;
   };
@@ -276,7 +290,7 @@ function sprechBlock(ziele, { onErgebnis, knopfText = '🗣️ Nachsprechen' } =
     if (!reihe) { reihe = document.createElement('div'); reihe.className = 'knopfreihe'; reihe.style.marginTop = '10px'; res.appendChild(reihe); }
     if (eigeneAufnahme) {
       reihe.innerHTML = '<button data-a="o">▶️ Original</button><button data-a="i">▶️ Ich</button><button data-a="b">🔁 Beide</button>';
-    } else if (SR && S.konflikt && window.MediaRecorder) {
+    } else if (SR && getrennt() && window.MediaRecorder) {
       reihe.innerHTML = '<button data-a="auf">🎙️ Mich aufnehmen und anhören</button>';
     } else reihe.innerHTML = '';
     reihe.onclick = async e => {
@@ -642,10 +656,11 @@ const ANSICHTEN = {
       <label class="zeile">Spracherkennung</label>
       <select id="e-erk">
         <option value="es-CO">Spanisch (Kolumbien)</option><option value="es-US">Spanisch (USA)</option>
-        <option value="es-MX">Spanisch (Mexiko)</option><option value="es-ES">Spanisch (Spanien)</option></select>
+        <option value="es-MX">Spanisch (Mexiko)</option><option value="es-419">Spanisch (Lateinamerika)</option><option value="es-ES">Spanisch (Spanien)</option></select>
+      ${S.letzterFehler ? `<p class="hinweis">Letzter Erkennungs-Fehler: ${esc(S.letzterFehler)}</p>` : ''}
       <label class="zeile"><input type="checkbox" id="e-laut" ${S.einst.laut ? 'checked' : ''}> Lautschrift anzeigen (z. B. «KWAN-to»)</label>
       <p class="hinweis">${SR ? '✅ Spracherkennung vorhanden.' : '⚠️ Keine Spracherkennung in diesem Browser, bitte Chrome nehmen.'}
-        ${S.konflikt ? '<br>ℹ️ Dein Handy kann nicht gleichzeitig aufnehmen und erkennen. Die Aufnahme läuft darum über einen eigenen Knopf.' : ''}</p>
+        ${getrennt() ? '<br>ℹ️ Dein Handy kann nicht gleichzeitig aufnehmen und erkennen. Die Aufnahme läuft darum über einen eigenen Knopf.' : ''}</p>
     </div>
     <button class="gross leise" id="e-profil">👤 Mein Profil ändern</button>
     <div class="karte"><b>So funktioniert das Lernen</b><p class="hinweis" style="margin-bottom:0">Jeder Satz kommt wieder, kurz bevor du ihn vergisst: zuerst nach 1 Tag, dann nach 2, 4, 8 … Tagen. Sätze, die du schon kannst, fragt die App auf Deutsch ab: Du musst dich selber erinnern. So bleibt es am besten hängen. Alles wird nur auf diesem Handy gespeichert.</p></div>
