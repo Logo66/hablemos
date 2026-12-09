@@ -73,13 +73,13 @@ const themen = [
     k('¿Cuánto le debo?', 'KWAN-to le DE-bo', 'Was schulde ich Ihnen?'),
   ]},
   { id: 'ich', emoji: '🙋', titel: 'Über mich reden', karten: [
-    k('Me llamo Ivo.', 'me JA-mo I-bo', 'Ich heisse Ivo.', 'Das V spricht man wie B. Du bist hier «Ibo» 😄'),
+    k('Me llamo {name}.', 'me JA-mo {name}', 'Ich heisse {name}.', 'Kolumbianer lesen deinen Namen spanisch: V klingt wie B, J wie «ch», H ist stumm. Aus «Ivo» wird «Ibo» 😄'),
     k('¿Cómo se llama?', 'KO-mo se JA-ma', 'Wie heissen Sie?'),
-    k('Soy de Suiza.', 'SOI de SWI-sa', 'Ich bin aus der Schweiz.'),
+    k('Soy de {land}.', 'SOI de {land}', 'Ich komme {land}.'),
     k('¿De dónde es usted?', 'de DON-de ES us-TE(d)', 'Woher kommen Sie?'),
-    k('Estoy aquí por tres meses.', 'es-TOI a-KI por TRES ME-ses', 'Ich bin für drei Monate hier.'),
+    k('Estoy aquí por {dauer}.', 'es-TOI a-KI por {dauer}', 'Ich bin für {dauer} hier.'),
     k('Vuelo en parapente.', 'BWE-lo en pa-ra-PEN-te', 'Ich fliege Gleitschirm.'),
-    k('Soy técnico de sonido.', 'SOI TEK-ni-ko de so-NI-do', 'Ich bin Tontechniker.'),
+    k('Soy {beruf}.', 'SOI {beruf}', 'Ich bin {beruf}.'),
     k('Estoy aprendiendo español.', 'es-TOI a-pren-DJEN-do es-pa-NJOL', 'Ich lerne Spanisch.'),
     k('Me gusta mucho Colombia.', 'me GUS-ta MU-tscho ko-LOM-bja', 'Kolumbien gefällt mir sehr.'),
   ]},
@@ -174,7 +174,7 @@ const gespraeche = [
     { w: 's', es: 'Buenas tardes. ¿Para dónde va?', de: 'Guten Tag. Wohin geht\'s?' },
     { w: 'd', es: 'Buenas tardes. Al centro, por favor.', l: 'BWE-nas TAR-des. al SEN-tro, por fa-BOR', de: 'Guten Tag. Ins Zentrum, bitte.' },
     { w: 's', es: 'Listo. ¿Y usted de dónde es?', de: 'Okay. Und woher kommen Sie?' },
-    { w: 'd', es: 'Soy de Suiza.', l: 'SOI de SWI-sa', de: 'Ich bin aus der Schweiz.' },
+    { w: 'd', es: 'Soy de {land}.', l: 'SOI de {land}', de: 'Ich komme {land}.' },
     { w: 's', es: '¡Qué chévere! ¿Y le gusta Colombia?', de: 'Wie cool! Und gefällt Ihnen Kolumbien?' },
     { w: 'd', es: 'Sí, me gusta mucho Colombia.', l: 'SI, me GUS-ta MU-tscho ko-LOM-bja', de: 'Ja, Kolumbien gefällt mir sehr.', alt: ['Sí, me gusta mucho.'] },
     { w: 's', es: 'Bueno, ya llegamos.', de: 'So, wir sind da.' },
@@ -184,9 +184,9 @@ const gespraeche = [
   ]},
   { id: 'g-start', emoji: '🪂', titel: 'Kennenlernen am Startplatz', situation: 'Am Startplatz spricht dich ein kolumbianischer Pilot an.', schritte: [
     { w: 's', es: '¡Hola! ¿Usted también vuela?', de: 'Hallo! Fliegen Sie auch?' },
-    { w: 'd', es: 'Sí, vuelo en parapente. Me llamo Ivo.', l: 'SI, BWE-lo en pa-ra-PEN-te. me JA-mo I-bo', de: 'Ja, ich fliege Gleitschirm. Ich heisse Ivo.' },
+    { w: 'd', es: 'Sí, vuelo en parapente. Me llamo {name}.', l: 'SI, BWE-lo en pa-ra-PEN-te. me JA-mo {name}', de: 'Ja, ich fliege Gleitschirm. Ich heisse {name}.' },
     { w: 's', es: 'Mucho gusto, yo soy Andrés. ¿De dónde es?', de: 'Freut mich, ich bin Andrés. Woher kommen Sie?' },
-    { w: 'd', es: 'Mucho gusto. Soy de Suiza.', l: 'MU-tscho GUS-to. SOI de SWI-sa', de: 'Freut mich. Ich bin aus der Schweiz.' },
+    { w: 'd', es: 'Mucho gusto. Soy de {land}.', l: 'MU-tscho GUS-to. SOI de {land}', de: 'Freut mich. Ich komme {land}.' },
     { w: 's', es: '¡Bacano! ¿Y cómo ve el viento?', de: 'Super! Und wie finden Sie den Wind?' },
     { w: 'd', es: 'Está perfecto para despegar.', l: 'es-TA per-FEK-to PA-ra des-pe-GAR', de: 'Es ist perfekt zum Starten.' },
     { w: 's', es: '¿Le ayudo con la vela?', de: 'Soll ich Ihnen mit dem Schirm helfen?' },
@@ -206,7 +206,7 @@ const gespraeche = [
   { id: 'g-rettung', emoji: '🛟', titel: 'Wenn du nichts verstehst', situation: 'Eine Verkäuferin redet schnell auf dich ein.', schritte: [
     { w: 's', es: 'Buenas, ¿en qué le puedo colaborar?', de: 'Hallo, womit kann ich Ihnen helfen?' },
     { w: 'd', es: 'Disculpe, hablo poco español.', l: 'dis-KUL-pe, A-blo PO-ko es-pa-NJOL', de: 'Entschuldigung, ich spreche wenig Spanisch.' },
-    { w: 's', es: 'Ah, tranquilo. ¿Qué necesita?', de: 'Ah, kein Problem. Was brauchen Sie?' },
+    { w: 's', es: 'Ah, {tranquilo}. ¿Qué necesita?', de: 'Ah, kein Problem. Was brauchen Sie?' },
     { w: 'd', es: '¿Puede hablar más despacio, por favor?', l: 'PWE-de a-BLAR MAS des-PA-sjo, por fa-BOR', de: 'Können Sie bitte langsamer sprechen?' },
     { w: 's', es: 'Claro. ¿Qué… necesita?', de: 'Klar. Was… brauchen Sie?' },
     { w: 'd', es: '¿Dónde está el baño?', l: 'DON-de es-TA el BA-njo', de: 'Wo ist die Toilette?' },
@@ -215,5 +215,47 @@ const gespraeche = [
   ]},
 ];
 
-window.INHALT = { themen, laute, gespraeche };
+// Profil: daraus werden {name}, {land}, {beruf}, {dauer}, {tranquilo} in den Sätzen.
+// Land: [deutsch, «aus …», spanisch, Lautschrift]
+const laender = [
+  ['Schweiz', 'aus der Schweiz', 'Suiza', 'SWI-sa'],
+  ['Deutschland', 'aus Deutschland', 'Alemania', 'a-le-MA-nja'],
+  ['Österreich', 'aus Österreich', 'Austria', 'AUS-trja'],
+  ['Italien', 'aus Italien', 'Italia', 'i-TA-lja'],
+  ['Frankreich', 'aus Frankreich', 'Francia', 'FRAN-sja'],
+  ['Niederlande', 'aus den Niederlanden', 'Holanda', 'o-LAN-da'],
+  ['England', 'aus England', 'Inglaterra', 'in-gla-TE-rra'],
+  ['Spanien', 'aus Spanien', 'España', 'es-PA-nja'],
+  ['USA', 'aus den USA', 'Estados Unidos', 'es-TA-dos u-NI-dos'],
+];
+// Beruf: [deutsch m, deutsch w, spanisch m, spanisch w, Lautschrift m, Lautschrift w]
+const berufe = [
+  ['Tontechniker', 'Tontechnikerin', 'técnico de sonido', 'técnica de sonido', 'TEK-ni-ko de so-NI-do', 'TEK-ni-ka de so-NI-do'],
+  ['Gleitschirmlehrer', 'Gleitschirmlehrerin', 'instructor de parapente', 'instructora de parapente', 'ins-truk-TOR de pa-ra-PEN-te', 'ins-truk-TO-ra de pa-ra-PEN-te'],
+  ['Ingenieur', 'Ingenieurin', 'ingeniero', 'ingeniera', 'in-che-NJE-ro', 'in-che-NJE-ra'],
+  ['Informatiker', 'Informatikerin', 'informático', 'informática', 'in-for-MA-ti-ko', 'in-for-MA-ti-ka'],
+  ['Elektriker', 'Elektrikerin', 'electricista', 'electricista', 'e-lek-tri-SIS-ta', 'e-lek-tri-SIS-ta'],
+  ['Mechaniker', 'Mechanikerin', 'mecánico', 'mecánica', 'me-KA-ni-ko', 'me-KA-ni-ka'],
+  ['Schreiner', 'Schreinerin', 'carpintero', 'carpintera', 'kar-pin-TE-ro', 'kar-pin-TE-ra'],
+  ['Lehrer', 'Lehrerin', 'profesor', 'profesora', 'pro-fe-SOR', 'pro-fe-SO-ra'],
+  ['Arzt', 'Ärztin', 'médico', 'médica', 'ME-di-ko', 'ME-di-ka'],
+  ['Pfleger', 'Pflegefachfrau', 'enfermero', 'enfermera', 'en-fer-ME-ro', 'en-fer-ME-ra'],
+  ['Koch', 'Köchin', 'cocinero', 'cocinera', 'ko-si-NE-ro', 'ko-si-NE-ra'],
+  ['Bauer', 'Bäuerin', 'agricultor', 'agricultora', 'a-gri-kul-TOR', 'a-gri-kul-TO-ra'],
+  ['Kaufmann', 'Kauffrau', 'comerciante', 'comerciante', 'ko-mer-SJAN-te', 'ko-mer-SJAN-te'],
+  ['Student', 'Studentin', 'estudiante', 'estudiante', 'es-tu-DJAN-te', 'es-tu-DJAN-te'],
+  ['pensioniert', 'pensioniert', 'jubilado', 'jubilada', 'chu-bi-LA-do', 'chu-bi-LA-da'],
+];
+// Aufenthalt: [spanisch, Lautschrift, deutsch]
+const dauer = [
+  ['una semana', 'U-na se-MA-na', 'eine Woche'],
+  ['dos semanas', 'DOS se-MA-nas', 'zwei Wochen'],
+  ['tres semanas', 'TRES se-MA-nas', 'drei Wochen'],
+  ['un mes', 'un MES', 'einen Monat'],
+  ['dos meses', 'DOS ME-ses', 'zwei Monate'],
+  ['tres meses', 'TRES ME-ses', 'drei Monate'],
+  ['seis meses', 'SEJS ME-ses', 'sechs Monate'],
+];
+
+window.INHALT = { themen, laute, gespraeche, profil: { laender, berufe, dauer } };
 })();

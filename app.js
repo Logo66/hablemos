@@ -12,11 +12,34 @@ S.einst = Object.assign({}, EINST_STANDARD, S.einst);
 const speichern = () => localStorage.setItem(SPEICHER, JSON.stringify(S));
 const datum = (plusTage = 0) => { const d = new Date(); d.setDate(d.getDate() + plusTage); return d.toLocaleDateString('sv'); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const lautHtml = l => esc(l).replace(/[A-ZÄÖÜ]+/g, m => `<b>${m}</b>`);
+const lautHtml = l => String(l).split(/⟦|⟧/).map((t, i) => i % 2 ? esc(t) : esc(t).replace(/[A-ZÄÖÜ]+/g, m => `<b>${m}</b>`)).join('');
+
+// ---------- Profil: Name, Land, Beruf … in die Sätze einsetzen ----------
+const P = I.profil;
+const JOKER = new Set(); // Namens-Wörter: die Spracherkennung schreibt Namen oft falsch
+I.themen.forEach(t => t.karten.forEach((k, i) => { k.id = `${t.id}-${i}`; }));
+function personalisiere() {
+  const pr = S.profil; if (!pr) return;
+  const land = P.laender[pr.land] || P.laender[0];
+  const beruf = pr.beruf >= 0 ? P.berufe[pr.beruf] : null;
+  const da = P.dauer[pr.dauer] || P.dauer[3];
+  const w = pr.frau ? 1 : 0;
+  const name = (pr.name || '').trim() || 'Amigo';
+  woerter(name).forEach(t => JOKER.add(t));
+  const werte = {
+    es: { name, land: land[2], beruf: beruf ? beruf[2 + w] : '', dauer: da[0], tranquilo: w ? 'tranquila' : 'tranquilo' },
+    l: { name: '⟦' + name + '⟧', land: land[3], beruf: beruf ? beruf[4 + w] : '', dauer: da[1] },
+    de: { name, land: land[1], beruf: beruf ? beruf[w] : '', dauer: da[2] },
+  };
+  const ersetze = o => ['es', 'l', 'de'].forEach(f => { if (o[f]) o[f] = o[f].replace(/\{(\w+)\}/g, (m, x) => werte[f][x] !== undefined ? werte[f][x] : m); });
+  I.themen.forEach(t => { t.karten = t.karten.filter(k => beruf || !k.es.includes('{beruf}')); t.karten.forEach(ersetze); });
+  I.gespraeche.forEach(g => g.schritte.forEach(ersetze));
+}
+personalisiere();
 
 // ---------- Karten ----------
 const KARTEN = [];
-I.themen.forEach(t => t.karten.forEach((k, i) => KARTEN.push(Object.assign({ id: `${t.id}-${i}`, thema: t }, k))));
+I.themen.forEach(t => t.karten.forEach(k => KARTEN.push(Object.assign({ thema: t }, k))));
 const LAUT_THEMA = { id: 'laute', titel: 'Aussprache' };
 I.laute.forEach(l => l.beispiele.forEach((k, i) => Object.assign(k, { id: `laut-${l.id}-${i}`, thema: LAUT_THEMA })));
 
@@ -117,6 +140,7 @@ function bewerteText(ziel, gehoert) {
     if (aehnlich(tok[i], h[j]) && dp[i][j] === dp[i + 1][j + 1] + 1) { ok[i] = true; i++; j++; }
     else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
   }
+  tok.forEach((t, i) => { if (JOKER.has(t)) ok[i] = true; });
   const treffer = ok.filter(Boolean).length;
   const zuviel = Math.max(0, h.length - treffer);
   const score = tok.length ? Math.max(0, (treffer - zuviel * 0.25) / tok.length) : 0;
@@ -349,7 +373,7 @@ const ANSICHTEN = {
     kurs.onclick = () => zeige('laute');
     inhalt.appendChild(kurs);
     I.themen.forEach(t => {
-      const a = anteilGelernt(t.karten.map((k, i) => ({ id: `${t.id}-${i}` })));
+      const a = anteilGelernt(t.karten);
       const b = html(`<button class="liste-eintrag"><span class="emo">${t.emoji}</span><span class="txt">${esc(t.titel)}<small>${t.karten.length} Sätze</small><div class="balken"><i style="width:${Math.round(a * 100)}%"></i></div></span></button>`).firstChild;
       b.onclick = () => zeige('thema', t.id);
       inhalt.appendChild(b);
@@ -562,6 +586,49 @@ const ANSICHTEN = {
     zeichne();
   },
 
+  profil() {
+    const neu = !S.profil;
+    titel(neu ? '¡Bienvenido! 👋' : '👤 Mein Profil');
+    const pr = S.profil || { name: '', frau: false, land: 0, beruf: -1, dauer: 3 };
+    const d = html(`
+      ${neu ? '<div class="tipp">Hallo! Damit die Sätze zu dir passen, brauche ich kurz vier Angaben. Damit lernst du zum Beispiel «Me llamo …» mit deinem eigenen Namen. Die Angaben bleiben auf deinem Handy.</div>' : ''}
+      <div class="karte">
+        <label class="zeile">Wie heisst du?</label>
+        <input id="p-name" class="suche" style="margin:0" placeholder="Vorname" value="${esc(pr.name)}" autocomplete="given-name">
+        <label class="zeile">Ich bin …</label>
+        <div class="knopfreihe" id="p-frau"><button data-f="0">🙋‍♂️ ein Mann</button><button data-f="1">🙋‍♀️ eine Frau</button></div>
+        <p class="hinweis">Im Spanischen heisst es je nachdem «ingeniero» oder «ingeniera».</p>
+        <label class="zeile">Woher kommst du?</label>
+        <select id="p-land">${P.laender.map((l, i) => `<option value="${i}">${esc(l[0])}</option>`).join('')}</select>
+        <label class="zeile">Beruf</label>
+        <select id="p-beruf"><option value="-1">– lieber nicht sagen –</option>${P.berufe.map((b, i) => `<option value="${i}">${esc(b[0])} / ${esc(b[1])}</option>`).join('')}</select>
+        <label class="zeile">Wie lange bist du in Kolumbien?</label>
+        <select id="p-dauer">${P.dauer.map((x, i) => `<option value="${i}">${esc(x[2])}</option>`).join('')}</select>
+        <div class="tipp" id="p-vorschau" style="margin-top:16px"></div>
+      </div>
+      <button class="gross gelb" id="p-ok">${neu ? '¡Vamos! Los geht’s →' : '💾 Speichern'}</button>`);
+    inhalt.appendChild(d);
+    let frau = !!pr.frau;
+    const q = x => d.querySelector(x);
+    q('#p-land').value = pr.land; q('#p-beruf').value = pr.beruf; q('#p-dauer').value = pr.dauer;
+    const vorschau = () => {
+      [...q('#p-frau').children].forEach(b => { const an = (b.dataset.f === '1') === frau; b.style.background = an ? 'var(--blau)' : ''; b.style.color = an ? '#fff' : ''; });
+      const name = q('#p-name').value.trim() || '…';
+      const b = P.berufe[+q('#p-beruf').value];
+      q('#p-vorschau').innerHTML = `Du lernst zum Beispiel:<br><b>Me llamo ${esc(name)}. Soy de ${esc(P.laender[+q('#p-land').value][2])}.</b>${b ? `<br><b>Soy ${esc(b[2 + (frau ? 1 : 0)])}.</b>` : ''}`;
+    };
+    q('#p-frau').onclick = e => { if (e.target.dataset.f) { frau = e.target.dataset.f === '1'; vorschau(); } };
+    ['#p-name', '#p-land', '#p-beruf'].forEach(x => { q(x).oninput = vorschau; });
+    vorschau();
+    q('#p-ok').onclick = () => {
+      const name = q('#p-name').value.trim();
+      if (!name) { q('#p-name').focus(); q('#p-name').placeholder = 'Bitte deinen Vornamen eintragen'; return; }
+      S.profil = { name, frau, land: +q('#p-land').value, beruf: +q('#p-beruf').value, dauer: +q('#p-dauer').value };
+      speichern();
+      location.reload();
+    };
+  },
+
   einstellungen() {
     titel('⚙️ Einstellungen');
     const opts = stimmen.map(v => `<option value="${esc(v.voiceURI)}" ${stimme() === v ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
@@ -580,12 +647,14 @@ const ANSICHTEN = {
       <p class="hinweis">${SR ? '✅ Spracherkennung vorhanden.' : '⚠️ Keine Spracherkennung in diesem Browser, bitte Chrome nehmen.'}
         ${S.konflikt ? '<br>ℹ️ Dein Handy kann nicht gleichzeitig aufnehmen und erkennen. Die Aufnahme läuft darum über einen eigenen Knopf.' : ''}</p>
     </div>
+    <button class="gross leise" id="e-profil">👤 Mein Profil ändern</button>
     <div class="karte"><b>So funktioniert das Lernen</b><p class="hinweis" style="margin-bottom:0">Jeder Satz kommt wieder, kurz bevor du ihn vergisst: zuerst nach 1 Tag, dann nach 2, 4, 8 … Tagen. Sätze, die du schon kannst, fragt die App auf Deutsch ab: Du musst dich selber erinnern. So bleibt es am besten hängen. Alles wird nur auf diesem Handy gespeichert.</p></div>
     <button class="gross leise" id="e-reset" style="color:var(--rot)">🗑️ Lernstand löschen</button>`);
     inhalt.appendChild(d);
     const tempoW = () => { d.querySelector('#e-tempo-w').textContent = Math.round(S.einst.tempo * 100) + ' %'; };
     tempoW();
     d.querySelector('#e-erk').value = S.einst.erkennung;
+    d.querySelector('#e-profil').onclick = () => zeige('profil');
     const sel = d.querySelector('#e-stimme');
     if (sel) sel.onchange = () => { S.einst.stimme = sel.value; speichern(); sprich('Hola, ¿cómo está?'); };
     d.querySelector('#e-test').onclick = () => sprich('Hola, ¿cómo está? Me regala un tinto, por favor.');
@@ -615,5 +684,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 // Für Tests von aussen
 window.HABLEMOS = { bewerteText, woerter, zahlWort, aehnlich };
 
-zeige('heute');
+if (S.profil) zeige('heute');
+else { document.querySelector('nav').style.display = 'none'; document.getElementById('einst-knopf').style.visibility = 'hidden'; zeige('profil'); }
 })();
